@@ -17,6 +17,7 @@ import {
   sortEntriesChronologically,
   venuePhrase,
 } from '../src/domain/matchSeo.js';
+import { playerDescription, playerHeading, playerTitle } from '../src/domain/playerSeo.js';
 import { rivalDescription, rivalHeading, rivalTitle } from '../src/domain/rivalSeo.js';
 import { birthdayFor, linkedGoalsNoteHtml } from '../src/domain/players.js';
 import {
@@ -503,8 +504,9 @@ export function playerPerson(player, profile, birthday) {
     affiliation: { '@id': `${SITE_URL}/#sporting-cristal`, '@type': 'SportsTeam', name: 'Sporting Cristal' },
   };
   if (profile) {
-    person.description = `${player.name} marcó ${profile.total} goles con Sporting Cristal en el archivo.`;
+    person.description = playerDescription(player.name, profile);
   }
+  person.memberOf = { '@id': `${SITE_URL}/#sporting-cristal`, '@type': 'SportsTeam', name: 'Sporting Cristal' };
   if (birthday?.birthDate) person.birthDate = birthday.birthDate;
   return person;
 }
@@ -920,13 +922,13 @@ export async function generatePublicPages({ distDir = DIST, dataDir = path.join(
     const profile = profiles.get(player.name);
     if (!profile) throw new Error(`Missing scorer profile for ${player.name}`);
     const birthday = birthdayFor(player.name, birthdayData);
-    const heading = player.name;
-    const description = `${player.name} marcó ${formatCount(profile.total)} goles con Sporting Cristal en ${formatCount(profile.matches)} partidos del archivo.`;
+    const heading = playerHeading(player.name);
+    const description = playerDescription(player.name, profile);
     const crumbs = [...jugadoresCrumbs, { name: player.name, path: player.path }];
     pages.push({
       path: player.path,
       html: injectRoot(applyHead(viteHtml, {
-        title: `${heading} | Goleador de Sporting Cristal | Sebiche Celeste`,
+        title: playerTitle(player.name, profile),
         description,
         pathname: player.path,
         spa: player.spa,
@@ -1141,10 +1143,16 @@ Sitemap: ${SITE_URL}/sitemap.xml
     if (canonical !== expected) throw new Error(`Canonical for ${page.path} was ${canonical}`);
     if (!sitemapLocs.has(canonical)) throw new Error(`Canonical ${canonical} is missing from the sitemap`);
   });
+  const sampleProfile = profiles.get(samplePlayer.name);
   assertContains('player', playerHtml, [
     samplePlayer.name,
+    playerTitle(samplePlayer.name, sampleProfile),
+    playerDescription(samplePlayer.name, sampleProfile),
+    `<h1 class="section-title">${escapeHtml(playerHeading(samplePlayer.name))}</h1>`,
     `rel="canonical" href="${absoluteUrl(samplePlayer.path)}"`,
     '"@type":"Person"',
+    '"memberOf"',
+    '"affiliation"',
     '"@type":"BreadcrumbList"',
     '"@type":"ItemList"',
     'href="/partidos/',
@@ -1153,6 +1161,42 @@ Sitemap: ${SITE_URL}/sitemap.xml
     '1971-10-27',
     'rel="nofollow"',
   ]);
+  ['waldir-saenz', 'hernan-barcos', 'y-mejia'].forEach(slug => {
+    const player = catalog.players.find(item => item.slug === slug);
+    if (!player) throw new Error(`Missing /jugadores/${slug}`);
+    const profile = profiles.get(player.name);
+    const title = playerTitle(player.name, profile);
+    const description = playerDescription(player.name, profile);
+    const firstYear = profile.first.date.slice(0, 4);
+    const lastYear = profile.last.date.slice(0, 4);
+    const span = firstYear === lastYear ? firstYear : `${firstYear}\u2013${lastYear}`;
+    if (!description.includes(span) || !description.includes(String(profile.total))) {
+      throw new Error(`${slug} description lost archive numbers: ${description}`);
+    }
+    if (title.length > 65 || description.length < 140 || description.length > 155) {
+      throw new Error(`${slug} SERP length title=${title.length} description=${description.length}`);
+    }
+    const html = pages.find(page => page.path === player.path).html;
+    if (html.includes('Goleador de Sporting Cristal') || html.includes('partidos del archivo')) {
+      throw new Error(`${slug} kept the old player title or description`);
+    }
+    assertContains(slug, html, [
+      `<title>${escapeHtml(title)}</title>`,
+      `<h1 class="section-title">${escapeHtml(playerHeading(player.name))}</h1>`,
+      `name="description" content="${escapeHtml(description)}"`,
+      `og:title" content="${escapeHtml(title)}"`,
+      `og:description" content="${escapeHtml(description)}"`,
+      `twitter:title" content="${escapeHtml(title)}"`,
+      `twitter:description" content="${escapeHtml(description)}"`,
+      `rel="canonical" href="${absoluteUrl(player.path)}"`,
+      'name="robots" content="index,follow,max-image-preview:large"',
+      '"@type":"Person"',
+      '"memberOf"',
+      '"affiliation"',
+      '"@type":"BreadcrumbList"',
+      '"@type":"ItemList"',
+    ]);
+  });
   assertContains('rival', rivalHtml, [
     sampleRival.name,
     rivalTitle(sampleRival.name),
