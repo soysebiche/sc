@@ -2,8 +2,13 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE_URL } from '../src/domain/publicRoutes.js';
+import records from '../src/data/historico_completo_sc.json' with { type: 'json' };
+import aliases from '../src/data/scorer-aliases.json' with { type: 'json' };
+import { scorerProfiles } from '../src/domain/goals.js';
+import { parseMatch } from '../src/domain/matches.js';
+import { playerDescription, playerGoalSpan, playerHeading, playerTitle } from '../src/domain/playerSeo.js';
 import { redirectLocation } from '../src/domain/publicRedirects.js';
+import { SITE_URL, buildPublicCatalog } from '../src/domain/publicRoutes.js';
 
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 
@@ -86,6 +91,27 @@ function eventNodes(body) {
 function countSitemapLocs(xml) {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
 }
+
+function titleOf(html) {
+  const match = html.match(/<title>([^<]*)<\/title>/);
+  if (!match) throw new Error('missing title');
+  return match[1];
+}
+
+function metaContent(html, attr, key) {
+  const match = html.match(new RegExp(`<meta ${attr}="${key}" content="([^"]*)"`));
+  if (!match) throw new Error(`missing meta ${key}`);
+  return match[1]
+    .replaceAll('&amp;', '&')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'");
+}
+
+const seoMatches = records.map(parseMatch);
+const seoProfiles = scorerProfiles(seoMatches, aliases);
+const seoCatalog = buildPublicCatalog(seoMatches, aliases);
 
 const { server, origin } = await startServer();
 try {
@@ -243,7 +269,45 @@ try {
   requireSnippet(matchPath, match.body, 'rel="nofollow"');
   requireSnippet(matchPath, match.body, 'seo-facts');
   requireSnippet('/jugadores', jugadores.body, `rel="canonical" href="${SITE_URL}/jugadores"`);
+  requireSnippet('/jugadores', jugadores.body, '<title>Goleadores de Sporting Cristal | Sebiche Celeste</title>');
   requireSnippet(playerPath, player.body, `rel="canonical" href="${SITE_URL}${playerPath}"`);
+  for (const slug of ['waldir-saenz', 'hernan-barcos', 'y-mejia']) {
+    const entry = seoCatalog.players.find(item => item.slug === slug);
+    if (!entry) throw new Error(`Missing /jugadores/${slug}`);
+    const profile = seoProfiles.get(entry.name);
+    const expectedTitle = playerTitle(entry.name, profile);
+    const expectedDescription = playerDescription(entry.name, profile);
+    const page = await curl(origin, entry.path);
+    if (page.status !== 200) throw new Error(`GET ${entry.path} returned ${page.status}`);
+    if (titleOf(page.body) !== expectedTitle) throw new Error(`${entry.path} title was ${titleOf(page.body)}`);
+    if (metaContent(page.body, 'name', 'description') !== expectedDescription) {
+      throw new Error(`${entry.path} description was ${metaContent(page.body, 'name', 'description')}`);
+    }
+    if (metaContent(page.body, 'property', 'og:title') !== expectedTitle) throw new Error(`${entry.path} og:title drifted`);
+    if (metaContent(page.body, 'property', 'og:description') !== expectedDescription) throw new Error(`${entry.path} og:description drifted`);
+    if (metaContent(page.body, 'name', 'twitter:title') !== expectedTitle) throw new Error(`${entry.path} twitter:title drifted`);
+    if (metaContent(page.body, 'name', 'twitter:description') !== expectedDescription) throw new Error(`${entry.path} twitter:description drifted`);
+    requireSnippet(entry.path, page.body, `<h1 class="section-title">${playerHeading(entry.name)}</h1>`);
+    requireSnippet(entry.path, page.body, `rel="canonical" href="${SITE_URL}${entry.path}"`);
+    requireSnippet(entry.path, page.body, 'name="robots" content="index,follow,max-image-preview:large"');
+    const span = playerGoalSpan(profile);
+    if (!expectedDescription.includes(String(profile.total)) || !expectedDescription.includes(span)) {
+      throw new Error(`${entry.path} description lost archive numbers`);
+    }
+    const graph = jsonLdGraph(page.body);
+    const persons = graph.filter(node => node['@type'] === 'Person');
+    if (persons.length !== 1 || persons[0].name !== entry.name || persons[0].url !== `${SITE_URL}${entry.path}`) {
+      throw new Error(`${entry.path} Person JSON-LD changed`);
+    }
+    if (persons[0].memberOf?.['@type'] !== 'SportsTeam' || persons[0].memberOf.name !== 'Sporting Cristal') {
+      throw new Error(`${entry.path} is missing memberOf Sporting Cristal`);
+    }
+    if (persons[0].affiliation?.name !== 'Sporting Cristal') throw new Error(`${entry.path} dropped affiliation`);
+    if (!graph.some(node => node['@type'] === 'BreadcrumbList') || !graph.some(node => node['@type'] === 'ItemList')) {
+      throw new Error(`${entry.path} dropped BreadcrumbList or ItemList`);
+    }
+  }
+  if (home.body.includes('goles y partidos | Celeste')) throw new Error('Home document picked up a player title');
   requireSnippet(playerPath, player.body, '"@type":"Person"');
   requireSnippet(playerPath, player.body, 'href="/partidos/');
   requireSnippet(playerPath, player.body, 'Goles por competición');

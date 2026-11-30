@@ -192,8 +192,14 @@ test('Person JSON-LD keeps birthday optional and does not invent fields', () => 
   );
   assert.equal(withBirth['@type'], 'Person');
   assert.equal(withBirth.birthDate, '1971-10-27');
+  assert.equal(withBirth.memberOf['@type'], 'SportsTeam');
+  assert.equal(withBirth.memberOf.name, 'Sporting Cristal');
+  assert.equal(withBirth.affiliation.name, 'Sporting Cristal');
+  assert.match(withBirth.description, /160 goles/);
+  assert.doesNotMatch(withBirth.description, /\(\d{4}/);
   const without = playerPerson({ name: 'X', path: '/jugadores/x' }, { total: 1 }, null);
   assert.equal(without.birthDate, undefined);
+  assert.equal(without.memberOf.name, 'Sporting Cristal');
 });
 
 test('public nav and SPA archive links stay on canonical paths', () => {
