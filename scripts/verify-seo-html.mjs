@@ -321,9 +321,9 @@ try {
   if (eventNodes(rivalesIndex.body).length) throw new Error('/rivales must not ship Event markup');
   if (eventNodes(partidos.body).length) throw new Error('/partidos must not ship Event markup');
   if (atletico.status !== 200) throw new Error(`GET /rivales/alianza-atletico returned ${atletico.status}`);
-  requireSnippet('/rivales/alianza-atletico', atletico.body, 'Sporting Cristal vs Alianza Atlético: historial | Celeste');
-  requireSnippet('/rivales/alianza-atletico', atletico.body, 'og:title" content="Sporting Cristal vs Alianza Atlético: historial | Celeste"');
-  requireSnippet('/rivales/alianza-atletico', atletico.body, 'twitter:title" content="Sporting Cristal vs Alianza Atlético: historial | Celeste"');
+  requireSnippet('/rivales/alianza-atletico', atletico.body, 'Sporting Cristal vs Alianza Atlético: partidos e historial');
+  requireSnippet('/rivales/alianza-atletico', atletico.body, 'og:title" content="Sporting Cristal vs Alianza Atlético: partidos e historial"');
+  requireSnippet('/rivales/alianza-atletico', atletico.body, 'twitter:title" content="Sporting Cristal vs Alianza Atlético: partidos e historial"');
   requireSnippet('/rivales/alianza-atletico', atletico.body, 'historial');
   requireSnippet('/rivales/alianza-atletico', atletico.body, `rel="canonical" href="${SITE_URL}/rivales/alianza-atletico"`);
   requireSnippet('/rivales', rivalesIndex.body, '<th scope="col">PJ</th>');
@@ -362,7 +362,7 @@ try {
     `SEO verify OK against ${origin} (filesystem then 404.html, matching vercel.json)`,
     `GET / → ${home.status} title+canonical+h1+WebSite+SportsTeam`,
     `GET ${matchPath} → ${match.status} SportsEvent+Place+organizer+EventScheduled+canonical`,
-    `GET /rivales/alianza-atletico → ${atletico.status} historial title`,
+    `GET /rivales/alianza-atletico → ${atletico.status} partidos e historial title`,
     `GET /partidos/azar → ${azar.status} noindex+archive link`,
     `GET ${matchPath}/ → ${slash.status}`,
     `GET ${playerPath} → ${player.status} Person+canonical+match links`,
