@@ -1,6 +1,6 @@
 import { formatMatchDate } from './matches.js';
 
-export const RIVAL_TITLE_MAX = 60;
+export const RIVAL_TITLE_MAX = 65;
 export const RIVAL_DESC_MIN = 150;
 export const RIVAL_DESC_MAX = 160;
 
@@ -11,9 +11,11 @@ function shortTeam(name) {
 }
 
 export function rivalTitle(name) {
-  const full = `Sporting Cristal vs ${name}: historial | Celeste`;
+  const base = `Sporting Cristal vs ${name}: partidos e historial`;
+  const full = `${base} | Celeste`;
+  // Long rival names: drop the brand suffix once the full title runs past ~65 chars.
   if (full.length <= RIVAL_TITLE_MAX) return full;
-  return `Cristal vs ${name}: historial | Celeste`;
+  return base;
 }
 
 export function rivalHeading(name) {
@@ -27,6 +29,7 @@ function lastResultPhrases(last) {
     ` Último: ${last.home} ${last.scoreLabel} ${last.away} (${date}).`,
     ` Último: ${shortTeam(last.home)} ${last.scoreLabel} ${shortTeam(last.away)} (${date}).`,
     ` Último: ${last.scoreLabel} el ${date}.`,
+    ` Último: ${last.scoreLabel} (${date}).`,
   ];
 }
 
@@ -79,10 +82,7 @@ export function rivalDescription(name, h2h = {}) {
   const records = recordPhrases(h2h.total || {});
   const lasts = lastResultPhrases(h2h.lastMatch);
   const heads = [
-    `Historial Sporting Cristal vs ${name}`,
-    `Historial de Sporting Cristal vs ${name}`,
-    `Historial Cristal vs ${name}`,
-    `Sporting Cristal vs ${name} historial`,
+    `Todos los partidos de Sporting Cristal contra ${name} en orden cronológico`,
   ];
   const pads = [
     '',
@@ -101,6 +101,13 @@ export function rivalDescription(name, h2h = {}) {
       });
     });
   });
+
+  // Prefer keeping the goal tally: a goals variant that fits under the max but falls
+  // short of the minimum band beats a band-length variant that drops the goals.
+  const keepsGoals = text => text.includes('goles ') && text.length <= RIVAL_DESC_MAX;
+  const goalHit = candidates.find(text => keepsGoals(text) && text.length >= RIVAL_DESC_MIN)
+    || candidates.filter(keepsGoals).sort((a, b) => b.length - a.length)[0];
+  if (goalHit) return finalizeDescription(goalHit);
 
   const hit = candidates.find(text => text.length >= RIVAL_DESC_MIN && text.length <= RIVAL_DESC_MAX);
   if (hit) return hit;
