@@ -554,6 +554,16 @@ async function writeHtml(pathname, html) {
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const SITEMAP_GROUP_ORDER = ['pages', 'players', 'rivals', 'countries', 'seasons', 'matches'];
+// Dates the player (#65, 30 nov 2026) and rival (#66, 14 dic 2026) page templates changed.
+// Per-URL lastmod used the last match/goal date, so older pages kept lastmod years in the past
+// even after their titles and descriptions were rewritten. Never report a lastmod earlier than
+// the template change, so Google sees those pages as updated and recrawls them.
+const PLAYER_TEMPLATE_UPDATED = '2026-11-30';
+const RIVAL_TEMPLATE_UPDATED = '2026-12-14';
+
+export function latestSitemapDate(...values) {
+  return values.filter(value => DATE_ONLY.test(value ?? '')).sort().at(-1) ?? '';
+}
 
 export function sitemapLastmod(value, fallback) {
   return DATE_ONLY.test(value) ? value : fallback;
@@ -1066,9 +1076,9 @@ export async function generatePublicPages({ distDir = DIST, dataDir = path.join(
     ...catalog.players.map(player => {
       const profile = profiles.get(player.name);
       const lastGoal = profile?.last?.date;
-      return { path: player.path, group: 'players', lastmod: sitemapLastmod(lastGoal, metadata.lastUpdated), changefreq: 'monthly', priority: '0.6' };
+      return { path: player.path, group: 'players', lastmod: latestSitemapDate(sitemapLastmod(lastGoal, metadata.lastUpdated), PLAYER_TEMPLATE_UPDATED), changefreq: 'monthly', priority: '0.6' };
     }),
-    ...catalog.rivals.map(rival => ({ path: rival.path, group: 'rivals', lastmod: latestEntryDate(rival.matches, metadata.lastUpdated), changefreq: 'monthly', priority: '0.6' })),
+    ...catalog.rivals.map(rival => ({ path: rival.path, group: 'rivals', lastmod: latestSitemapDate(latestEntryDate(rival.matches, metadata.lastUpdated), RIVAL_TEMPLATE_UPDATED), changefreq: 'monthly', priority: '0.6' })),
     ...catalog.countries.map(country => ({ path: country.path, group: 'countries', lastmod: latestEntryDate(country.matches, metadata.lastUpdated), changefreq: 'monthly', priority: '0.5' })),
     ...catalog.seasons.map(season => ({ path: season.path, group: 'seasons', lastmod: latestEntryDate(season.matches, metadata.lastUpdated), changefreq: 'monthly', priority: '0.6' })),
     ...catalog.matches.map(entry => ({ path: entry.path, group: 'matches', lastmod: entry.match.date, changefreq: 'yearly', priority: '0.5' })),
