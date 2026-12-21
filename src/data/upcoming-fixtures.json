@@ -5,9 +5,21 @@
     "timeZone": "America/Lima",
     "canonicalUrl": "https://celeste.sebiche.com/sporting-cristal.ics",
     "subscriptionUrl": "webcal://celeste.sebiche.com/sporting-cristal.ics",
-    "lastVerifiedAt": "2026-11-22T22:47:37Z",
-    "sourceName": "Andina / Infobae / América TV (resultado Clausura Fecha 17)",
-    "sourceUrl": "https://andina.pe/agencia/noticia-sporting-cristal-golei-41-a-cienciano-y-clasifico-a-copa-sudamericana-1101029.aspx"
+    "lastVerifiedAt": "2026-12-21T13:55:00Z",
+    "sourceName": "CONMEBOL Sudamericana / ESPN / Infobae",
+    "sourceUrl": "https://gol.conmebol.com/sudamericana/es/noticias/conmebol-sudamericana-2027-calendario-primera-fase"
   },
-  "fixtures": []
+  "fixtures": [
+    {
+      "id": "sudamericana-2027-primera-fase-ida-cienciano-sporting-cristal",
+      "competition": "Copa Sudamericana",
+      "round": "Primera Fase - Ida",
+      "homeTeam": "Cienciano",
+      "awayTeam": "Sporting Cristal",
+      "start": "2027-02-24T21:00:00-05:00",
+      "end": "2027-02-25T00:00:00-05:00",
+      "venue": "Estadio Inca Garcilaso de la Vega, Cusco",
+      "status": "confirmed"
+    }
+  ]
 }

@@ -19,4 +19,26 @@ TZNAME:-05
 DTSTART:19700101T000000
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:sudamericana-2027-primera-fase-ida-cienciano-sporting-cristal@celeste
+ .sebiche.com
+DTSTAMP:20261221T135500Z
+LAST-MODIFIED:20261221T135500Z
+DTSTART;TZID=America/Lima:20270224T210000
+DTEND;TZID=America/Lima:20270225T000000
+SUMMARY:Cienciano vs. Sporting Cristal
+DESCRIPTION:Copa Sudamericana · Primera Fase - Ida. Programación sujeta
+  a cambios. Fuente: CONMEBOL Sudamericana / ESPN / Infobae
+LOCATION:Estadio Inca Garcilaso de la Vega\, Cusco
+URL:https://gol.conmebol.com/sudamericana/es/noticias/conmebol-sudamerica
+ na-2027-calendario-primera-fase
+STATUS:CONFIRMED
+TRANSP:TRANSPARENT
+SEQUENCE:0
+BEGIN:VALARM
+TRIGGER:-PT2H
+ACTION:DISPLAY
+DESCRIPTION:Sporting Cristal juega en 2 horas
+END:VALARM
+END:VEVENT
 END:VCALENDAR
