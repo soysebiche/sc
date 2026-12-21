@@ -35,7 +35,9 @@ test('renders the historical archive with a named date control', async () => {
   expect(within(upcoming).queryByText('Final')).not.toBeInTheDocument();
   expect(within(upcoming).queryByText(/Alianza Atlético/)).not.toBeInTheDocument();
   expect(within(upcoming).queryByText('Fecha 17')).not.toBeInTheDocument();
-  expect(within(upcoming).queryByText(/Cienciano/)).not.toBeInTheDocument();
+  expect(within(upcoming).getByText(/Cienciano/)).toBeInTheDocument();
+  expect(within(upcoming).getByText('Primera Fase - Ida')).toBeInTheDocument();
+  expect(within(upcoming).queryByText(/Estadio Nacional/)).not.toBeInTheDocument();
   expect(screen.getAllByRole('link', { name: 'Suscribirme al calendario de partidos de Sporting Cristal' })).toHaveLength(2);
 });
 

@@ -31,9 +31,16 @@ test('publica únicamente partidos confirmados sin datos de cuenta', async () =>
   assert.doesNotMatch(calendar, /20261122T150000|Sporting Cristal vs\. Cienciano/);
   assert.doesNotMatch(calendar, /Liga 1 — Torneo Clausura · Fecha 17/);
   assert.doesNotMatch(calendar, /Estadio Alberto Gallardo\\, Lima/);
+  assert.match(calendar, /20270224T210000/);
+  assert.match(calendar, /20270225T000000/);
+  assert.match(calendar, /Cienciano vs\. Sporting Cristal/);
+  assert.match(calendar, /Copa Sudamericana · Primera Fase - Ida/);
+  assert.match(calendar, /Estadio Inca Garcilaso de la Vega\\, Cusco/);
+  assert.doesNotMatch(calendar, /20270303T210000|Sporting Cristal vs\. Cienciano/);
+  assert.doesNotMatch(calendar, /Estadio Nacional/);
   assert.doesNotMatch(calendar, /@gmail\.com|calendar\.google\.com\/calendar\/ical\/.*private/i);
-  assert.equal((calendar.match(/BEGIN:VEVENT/g) || []).length, 0);
-  assert.equal(data.fixtures.length, 0);
+  assert.equal((calendar.match(/BEGIN:VEVENT/g) || []).length, 1);
+  assert.equal(data.fixtures.length, 1);
 });
 
 test('rechaza eventos tentativos o sin programación completa', async () => {
